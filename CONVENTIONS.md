@@ -192,8 +192,11 @@ tener un importador idempotente probado.
   los consume.
 - Cada repositorio tiene **su propio par de llaves age**. Una llave comprometida expone
   un sistema, no todos.
-- La llave privada vive en: el secreto `AGE_PRIVATE_KEY` del repo + el gestor de
-  contraseñas + una copia offline. En ningún otro lado.
+- La llave privada `ci` de cada repo vive **solo** en el secreto `AGE_PRIVATE_KEY`
+  del repo: es reemplazable, no se custodia. Si se pierde, se genera otra y se
+  re-cifra con `diego`. Las únicas llaves que se custodian son `diego` (gestor de
+  contraseñas) y `rescate` (papel, dos copias en dos lugares); detalle en
+  `kuakua-infra/docs/SECRETOS.md` (decisión del dueño, 2026-12-01).
 - Los nombres de las claves (sin valores) se documentan en `.env.example`.
 
 ### Regla de oro para agentes y automatización
