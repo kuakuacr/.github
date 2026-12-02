@@ -258,3 +258,32 @@ gh repo create kuakuacr/kuakua-<sistema> \
 
 Después: crear la rama `test`, generar el par de llaves age, registrar los secretos del
 repo y agregar la fila correspondiente en `kuakua-infra/docs/registry.md`.
+
+## 12. Identidad: quién hizo algo sale del login
+
+Regla del dueño (2026-12-01, `PLAN-identidad-authentik.md`). Vale para toda app interna con
+pantallas para el equipo, nueva o existente:
+
+- **Nunca pide el nombre de quien actúa**: ni un campo, ni un `prompt()`, ni un nombre
+  recordado en `localStorage`. Muestra «👤 Nombre · Cerrar sesión» arriba y, en cada
+  formulario que deja registro, «Queda a nombre de 🔒» de sólo lectura.
+- **Va detrás del forward-auth de Authentik** (middleware `authentik@file` de Traefik), con su
+  Application y sus grupos `<app>-usuarios` / `<app>-admin`. Quién entra se decide con el
+  campo `x_acceso_<app>` en la ficha del empleado en Odoo (workflow de n8n «Accesos a apps
+  desde Odoo»), nunca a mano en Authentik.
+- **El servidor firma con la cabecera**: `X-authentik-name` (nombre completo; en Node llega en
+  latin1, decodificar con `decodeURIComponent(escape(s))`), con `X-authentik-username` de
+  respaldo. No lee ningún nombre del cuerpo del pedido. Sin identidad, la escritura se rechaza.
+- **Sólo cree la cabecera si viene del proxy**: el par TCP es Traefik (el nombre `traefik` en la
+  red `traefik_public`) o loopback; o un secreto de proxy que pone Traefik o nginx; o, en n8n
+  detrás del `internalweb` de ops, `x-real-ip` = core (`100.92.80.1`). Nunca por
+  `X-Forwarded-For`, que lo puede mandar cualquiera.
+- **Un nginx que reenvía a n8n** (sitios estáticos de `kuakua-web`) usa lista blanca de rutas y
+  borra las `X-authentik-*` antes de reenviar. Sin eso, el login de una app vale como login de
+  otra (incidente TiloPay → SINPE, 2026-12-01).
+- Los nombres de **otras** personas (cliente, destinatario, mensajero elegido de una lista)
+  siguen editables. Lo que usa gente sin cuenta (la app del mensajero, las páginas públicas) se
+  identifica por token, no por Authentik.
+
+Antes de mergear: *¿alguna pantalla pide un nombre a mano? ¿el servidor podría aceptar un
+nombre que no venga del login?* Si alguna respuesta es sí, falta algo.
