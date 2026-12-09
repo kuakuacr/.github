@@ -70,6 +70,15 @@ on:
         description: "rsync --dry-run: muestra qué cambiaría sin escribir nada"
         type: boolean
         default: false
+      rsync_delete:
+        description: >
+          Borrar en el servidor lo que ya no está en el repo (rsync --delete).
+          Sólo para un remote_path que sea copia exacta del repo: sin esto, un
+          archivo borrado o una vuelta a un tag anterior deja restos que se
+          compilan junto con la versión nueva (kuakua-chat, 2026-12-09: el
+          rollback a v1.1.0 no compiló por archivos de v1.2.0).
+        type: boolean
+        default: false
       runner:
         description: >
           Etiqueta del runner. "ubuntu-latest" (default) paga minutos de
@@ -176,6 +185,7 @@ jobs:
       - name: Sincronizar archivos
         env:
           DRY_RUN: ${{ inputs.dry_run }}
+          RSYNC_DELETE: ${{ inputs.rsync_delete }}
           SRC: ${{ inputs.source_path }}
           DEST: ${{ inputs.ssh_user }}@${{ inputs.host }}:${{ inputs.remote_path }}
         run: |
@@ -184,6 +194,7 @@ jobs:
           # .git nunca va al servidor: historial completo y configuracion local.
           RSYNC_ARGS=(-az --itemize-changes --human-readable --exclude=.git)
           if [ "$DRY_RUN" = "true" ]; then RSYNC_ARGS+=(--dry-run); fi
+          if [ "$RSYNC_DELETE" = "true" ]; then RSYNC_ARGS+=(--delete); fi
           rsync "${RSYNC_ARGS[@]}" -e "ssh $SSH_OPTS" "$SRC" "$DEST"
 
       - name: Instalar archivo de secretos en el VPS
