@@ -90,6 +90,9 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ inputs.ref || github.ref }}
+          # Sin esto, checkout v5 deja el GITHUB_TOKEN en .git/config y un
+          # source_path que incluya la raiz (kuakua-chat usa ./) lo copia al VPS.
+          persist-credentials: false
 
       - name: Sello de build en HTML
         if: inputs.stamp_html
@@ -178,7 +181,8 @@ jobs:
         run: |
           set -euo pipefail
           SSH_OPTS="-i $RUNNER_TEMP/deploy_key -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
-          RSYNC_ARGS=(-az --itemize-changes --human-readable)
+          # .git nunca va al servidor: historial completo y configuracion local.
+          RSYNC_ARGS=(-az --itemize-changes --human-readable --exclude=.git)
           if [ "$DRY_RUN" = "true" ]; then RSYNC_ARGS+=(--dry-run); fi
           rsync "${RSYNC_ARGS[@]}" -e "ssh $SSH_OPTS" "$SRC" "$DEST"
 
